@@ -1,0 +1,8 @@
+version: '3.8'
+
+services:
+  diet-analysis-service:
+    image: liu5070710/diet-analysis:v1.0
+    container_name: diet-compose-simulated-deploy
+    volumes:
+      - ./plots_compose:/app/plots

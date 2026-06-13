@@ -1,0 +1,56 @@
+name: CI/CD Pipeline Simulation
+
+on:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+    
+    services:
+      registry:
+        image: registry:2
+        ports:
+          - 5000:5000
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v3
+
+    - name: Set up Python Environment
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install pandas matplotlib seaborn azure-storage-blob
+
+    - name: Run Python Checks (Simulated Test)
+      run: |
+        echo "Running syntax checks and unit test simulation..."
+        python -m py_compile data_analysis.py
+        python -m py_compile lambda_function.py
+        echo "✅ All Python scripts passed checks."
+
+    - name: Build Docker Image
+      run: |
+        echo "Building image for local GitHub registry..."
+        docker build -t localhost:5000/diet-analysis:latest .
+
+    - name: Push Image to Local Registry
+      run: |
+        echo "Pushing image to runner's local registry..."
+        docker push localhost:5000/diet-analysis:latest
+        echo "✅ Image pushed successfully."
+
+    - name: Simulate Deployment via Docker Run
+      run: |
+        echo "--- Starting Simulated Deployment ---"
+        # Run the container and mount the volume to simulate data processing in a production environment.
+        docker run -v ${{ github.workspace }}/plots_ci:/app/plots localhost:5000/diet-analysis:latest
+        echo "--- Deployment Verification ---"
+        ls -la plots_ci/
+        echo "✅ Deployment successful. Container processed data and generated visual artifacts."
